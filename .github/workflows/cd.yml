@@ -26,13 +26,30 @@ jobs:
             sudo apt-get update -y
 
             echo "Installing Docker if not installed..."
-            if ! command -v docker >/dev/null 2>&1; then
-              sudo apt-get install -y docker.io
+            if ! command -v docker >/dev/null 2>&1
+            then
+                sudo apt-get install -y docker.io
             fi
 
             echo "Starting Docker..."
             sudo systemctl enable docker
             sudo systemctl start docker
 
-            echo "Logging in to Docker Hub..."
-            echo "${{ secrets.DOCKER_PASSWORD }}" | sudo
+            echo "Removing old container..."
+            sudo docker stop myapp || true
+            sudo docker rm myapp || true
+
+            echo "Removing old images..."
+            sudo docker image prune -af
+
+            echo "Pulling latest image..."
+            sudo docker pull $IMAGE:latest
+
+            echo "Starting new container..."
+            sudo docker run -d \
+              --restart always \
+              --name myapp \
+              -p 8080:80 \
+              $IMAGE:latest
+
+            echo "Deployment Completed Successfully."
